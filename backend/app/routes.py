@@ -6,7 +6,7 @@ from io import BytesIO
 from PIL import Image,UnidentifiedImageError
 from fastapi import APIRouter,Depends,HTTPException,Header,Query,UploadFile,File,Form
 from sqlalchemy.orm import Session
-from sqlalchemy import select,desc,func
+from sqlalchemy import select,desc,func,text
 from .database import get_db
 from .config import settings
 from .models import User,Category,Article,ArticleStatus,AuditLog,ArticleRevision,MediaAsset,Role
@@ -25,6 +25,7 @@ def media_out(a): return {"id":a.id,"filename":a.filename,"mime_type":a.mime_typ
 @router.post("/auth/bootstrap-admin",response_model=UserOut)
 def bootstrap_admin(p:BootstrapAdminIn,db:Session=Depends(get_db)):
     if p.bootstrap_secret!=settings.bootstrap_admin_secret or settings.bootstrap_admin_secret.startswith("CHANGE_THIS"): raise HTTPException(403,"Bootstrap secret is not configured or invalid")
+    db.execute(text("SELECT pg_advisory_xact_lock(7419202601)"))
     if db.scalar(select(User).where(User.role=="super_admin")): raise HTTPException(409,"প্রাথমিক প্রশাসক ইতোমধ্যে তৈরি হয়েছে")
     if db.scalar(select(User).where(User.email==p.email)): raise HTTPException(409,"Email already exists")
     u=User(full_name=p.full_name,email=p.email,password_hash=hash_password(p.password),role="super_admin"); db.add(u); db.commit(); db.refresh(u); return u
