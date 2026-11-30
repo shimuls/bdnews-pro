@@ -1,17 +1,16 @@
-# bdnews.pro — Bangla News Portal MVP
+# bdnews.pro — Bangla News Portal
 
-A custom Bangla-first news portal starter for Bangladesh. The project contains a Next.js frontend prototype, Python FastAPI backend, PostgreSQL persistence layer, Docker Compose environment and technical documentation.
+Custom Bangla-first news portal and newsroom CMS for Bangladesh.
 
-## Technology stack
-- Frontend: Next.js 14, React 18, TypeScript, CSS
+## Stack
+- Frontend: Next.js 14, React 18, TypeScript
 - Backend: Python 3.12, FastAPI, SQLAlchemy 2, Pydantic
-- Database: PostgreSQL 16
-- Cache/queue foundation: Redis 7 (provisioned but not yet used by the API)
+- Database: PostgreSQL 16 with Alembic migrations
+- Background jobs: Celery worker + Celery Beat, Redis broker
+- Media: verified JPEG/PNG/WebP uploads on a persistent Docker volume
 - Authentication: JWT bearer tokens and Argon2 password hashing
-- Deployment starter: Docker Compose for a single VPS
 
 ## Quick start
-
 Requirements: Docker Engine and Docker Compose v2.
 
 ~~~bash
@@ -20,66 +19,39 @@ cd bdnews-pro
 cp .env.example .env
 ~~~
 
-Edit .env and replace every sample password and secret. Then:
+Set strong unique values for POSTGRES_PASSWORD, JWT_SECRET and BOOTSTRAP_ADMIN_SECRET, then run:
 
 ~~~bash
 docker compose up --build
 ~~~
 
-- Frontend: http://localhost:3000
-- API: http://localhost:8000
-- Interactive API docs: http://localhost:8000/docs
-- Health: http://localhost:8000/health
+- Public portal: http://localhost:3000
+- Newsroom CMS: http://localhost:3000/cms
+- FastAPI: http://localhost:8000
+- API docs: http://localhost:8000/docs
 
-## Repository structure
+## First administrator
+Call POST /api/v1/auth/bootstrap-admin with bootstrap_secret, full_name, email and a password of at least 12 characters. Protect the bootstrap secret and disable/remove the bootstrap endpoint after initial provisioning.
 
-~~~text
-.
-├── backend/                 # FastAPI application, models, schemas and routes
-├── database/                # Broader SQL schema design draft
-├── docs/                    # Product, architecture, API, DB, deployment and roadmap
-├── src/app/                 # Next.js homepage and global layout/styles
-├── .env.example
-├── docker-compose.yml
-└── README.md
-~~~
+## Newsroom capabilities
+- Permission-based role checks backed by roles, permissions and role_permissions.
+- Roles: super_admin, admin, chief_editor, editor, reporter, journalist and photojournalist.
+- User provisioning: GET /api/v1/cms/roles, GET /api/v1/cms/users and POST /api/v1/cms/users (requires user.manage).
+- Article lifecycle: draft, submitted, approved, returned, rejected, scheduled and published.
+- Revision snapshots are recorded before edits and workflow transitions. Read history at GET /api/v1/cms/articles/{id}/revisions; privileged restoration is available through the restore endpoint.
+- Media library: GET /api/v1/media and POST /api/v1/media/upload. Uploads accept verified JPEG, PNG or WebP files up to 10 MB.
+- Scheduling: approved articles accept an ISO-8601 timestamp with timezone. Celery Beat checks due articles every minute and the Celery worker publishes them.
+- Public homepage and article detail pages consume published content from FastAPI.
+
+## Operations and caveats
+- Compose services: web, api, PostgreSQL, Redis, Celery worker and Celery Beat.
+- Media is stored in media_data. Back up this volume together with PostgreSQL.
+- NEXT_PUBLIC_API_URL is browser-accessible; API_INTERNAL_URL is used for Next.js server-side article requests inside Docker.
+- The Alembic foundation migration creates SQLAlchemy metadata. The older database/001_initial_schema.sql is a design draft and must not be applied to this ORM database.
+- Back up any existing database and verify Alembic migration in staging before production.
+- The CMS UI is an initial newsroom workspace. User provisioning and revision restore are API capabilities; full UI screens, rich-text editing, in-editor media selection and audit-log browsing remain follow-up work.
+- Local media storage suits a single VPS. Use shared object storage for multiple app instances.
+- The code has not been run through a full production deployment or automated integration test suite in this environment. Validate docker compose build and docker compose up in staging.
 
 ## Documentation
-
-Start at [docs/README.md](docs/README.md).
-
-- [Product scope and requirements](docs/PRODUCT_AND_REQUIREMENTS.md)
-- [System architecture](docs/ARCHITECTURE.md)
-- [Database design and schema caveats](docs/DATABASE.md)
-- [API reference](docs/API.md)
-- [Development and VPS deployment](docs/DEVELOPMENT_AND_DEPLOYMENT.md)
-- [Security and operations](docs/SECURITY_AND_OPERATIONS.md)
-- [Roadmap and backlog](docs/ROADMAP.md)
-
-## Current API capabilities
-
-The API includes first-admin bootstrap, login, current-user lookup, category listing/creation, public published-article listing/detail, newsroom article create/update, submit for review, editorial decision and publish operations under /api/v1.
-
-Create the first administrator by calling POST /api/v1/auth/bootstrap-admin with the configured BOOTSTRAP_ADMIN_SECRET. Disable or remove this bootstrap mechanism after initial setup.
-
-## Current status and important caveats
-
-This is an **early development scaffold**, not a production-ready news publishing platform.
-
-- Homepage content is hard-coded sample data; frontend/API integration is pending.
-- Referenced homepage image assets are not yet included.
-- SQL schema draft and SQLAlchemy ORM models are inconsistent, including primary-key type differences. Do not apply the SQL draft directly to the current ORM database.
-- API currently creates ORM tables at startup for development convenience. Alembic migrations are required before production.
-- CMS UI, media upload, article revision history, fine-grained permissions, rate limiting, MFA, session revocation, scheduled publishing, automated tests, monitoring and backup automation remain to be implemented.
-- Redis is included in Compose but is not yet used by the application.
-- Current Compose file is a single-host baseline; public VPS deployment needs reverse proxy, TLS, firewall restrictions, backup and monitoring configuration.
-
-See [Security and operations](docs/SECURITY_AND_OPERATIONS.md) and [Roadmap](docs/ROADMAP.md) for launch blockers and the proposed delivery sequence.
-
-## Development notes
-
-Backend dependencies: backend/requirements.txt.  
-Frontend dependencies and scripts: package.json.  
-Environment variable template: .env.example.
-
-Do not commit real secrets, production data or unlicensed editorial media.
+See docs/README.md and docs/NEWSROOM_IMPLEMENTATION.md.

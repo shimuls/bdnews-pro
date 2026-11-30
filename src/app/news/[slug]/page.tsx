@@ -1,8 +1,8 @@
 import Link from "next/link";
 import {notFound} from "next/navigation";
-import {API_BASE,NewsArticle,mediaUrl} from "../../../lib/api";
+import {SERVER_API_BASE,NewsArticle,mediaUrl} from "../../../lib/api";
 export default async function NewsDetail({params}:{params:{slug:string}}){
- const response=await fetch(`${API_BASE}/public/articles/${encodeURIComponent(params.slug)}`,{cache:"no-store"});
+ const response=await fetch(`${SERVER_API_BASE}/public/articles/${encodeURIComponent(params.slug)}`,{cache:"no-store"});
  if(!response.ok) notFound();
  const a:NewsArticle=await response.json();
  const cover=typeof a.body_json?.cover_image==="string"?mediaUrl(a.body_json.cover_image):null;
