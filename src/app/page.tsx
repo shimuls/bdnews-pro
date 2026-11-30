@@ -6,9 +6,9 @@ import {API_BASE,NewsArticle,mediaUrl} from "../lib/api";
 const cats=["হোম","বাংলাদেশ","রাজনীতি","অর্থনীতি","আন্তর্জাতিক","খেলাধুলা","প্রযুক্তি","বিনোদন","জীবনযাপন","মতামত"];
 function imageOf(a:NewsArticle){const b=a.body_json||{};return typeof b.cover_image==="string"?mediaUrl(b.cover_image):"/images/hero.jpg";}
 export default function HomePage(){
- const [articles,setArticles]=useState<NewsArticle[]>([]),[active,setActive]=useState("হোম"),[query,setQuery]=useState(""),[mobile,setMobile]=useState(false),[error,setError]=useState("");
- useEffect(()=>{fetch(`${API_BASE}/public/articles?limit=40`).then(r=>{if(!r.ok)throw new Error("API unavailable");return r.json()}).then(setArticles).catch(()=>setError("সর্বশেষ সংবাদ দেখাতে API সংযোগ প্রয়োজন।"))},[]);
- const filtered=useMemo(()=>articles.filter(a=>(active==="হোম"||String(a.body_json.category_name||"")===active)&&a.headline_bn.toLowerCase().includes(query.toLowerCase())),[articles,active,query]);
+ const [articles,setArticles]=useState<NewsArticle[]>([]),[categoryMap,setCategoryMap]=useState<Record<number,string>>({}),[active,setActive]=useState("হোম"),[query,setQuery]=useState(""),[mobile,setMobile]=useState(false),[error,setError]=useState("");
+ useEffect(()=>{fetch(`${API_BASE}/public/articles?limit=40`).then(r=>{if(!r.ok)throw new Error("API unavailable");return r.json()}).then(setArticles).catch(()=>setError("সর্বশেষ সংবাদ দেখাতে API সংযোগ প্রয়োজন।"));fetch(`${API_BASE}/categories`).then(r=>r.ok?r.json():[]).then((rows:Array<{id:number;name_bn:string}>)=>setCategoryMap(Object.fromEntries(rows.map(x=>[x.id,x.name_bn])))).catch(()=>{})},[]);
+ const filtered=useMemo(()=>articles.filter(a=>(active==="হোম"||categoryMap[a.category_id||-1]===active)&&a.headline_bn.toLowerCase().includes(query.toLowerCase())),[articles,categoryMap,active,query]);
  const hero=filtered.find(a=>a.is_featured)||filtered[0];
  const rest=filtered.filter(a=>a.id!==hero?.id);
  return <main>
