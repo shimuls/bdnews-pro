@@ -62,7 +62,7 @@ def create_article(p:ArticleCreate,db:Session=Depends(get_db),u:User=Depends(req
     if db.scalar(select(Article).where(Article.slug==p.slug)): raise HTTPException(409,"এই URL আগে ব্যবহার করা হয়েছে")
     a=Article(**p.model_dump(),author_id=u.id,status=ArticleStatus.draft); db.add(a); db.flush(); revision(db,a,u,"প্রথম খসড়া"); audit(db,u.id,"article.create","article",a.id); db.commit(); db.refresh(a); return a
 @router.patch("/cms/articles/{aid}",response_model=ArticleOut)
-def update_article(aid:int,p:ArticleUpdate,change_note:str|None=Form(default=None),db:Session=Depends(get_db),u:User=Depends(current_user)):
+def update_article(aid:int,p:ArticleUpdate,change_note:str|None=None,db:Session=Depends(get_db),u:User=Depends(current_user)):
     a=db.get(Article,aid)
     if not a: raise HTTPException(404,"সংবাদ পাওয়া যায়নি")
     role=db.get(Role,u.role); perms={x.code for x in role.permissions} if role else set()

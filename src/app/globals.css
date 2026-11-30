@@ -31,3 +31,10 @@
 .cms-row div{display:grid;gap:5px}.cms-row button{white-space:nowrap}
 .media-form{display:flex;flex-wrap:wrap;gap:10px;align-items:center}.media-form input[type=file]{max-width:260px}.cms-notice{background:#fff7e6;padding:12px;border-radius:7px}
 @media(max-width:760px){.cms-layout{grid-template-columns:1fr}.cms-side{min-height:auto;flex-direction:row;flex-wrap:wrap}.cms-main{padding:16px}.cms-stats{gap:8px}.cms-stats div{padding:12px}.cms-stats b{font-size:23px}.cms-row{align-items:flex-start;flex-direction:column}.cms-header{padding:0 12px}.articlepage article{padding:20px}}
+
+.media-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:12px;width:100%;margin-top:12px}
+.media-grid>div{display:grid;gap:5px;min-width:0}
+.media-grid img{width:100%;height:100px;object-fit:cover;border-radius:7px;background:#eef0f3}
+.media-grid small{overflow-wrap:anywhere;color:#697586}
+.cms-actions{display:flex;flex-wrap:wrap;gap:7px}
+.cms-row button.secondary{background:#e9edf3;color:#24364c}
