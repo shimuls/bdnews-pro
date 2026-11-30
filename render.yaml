@@ -70,7 +70,7 @@ services:
     runtime: docker
     region: singapore
     plan: starter
-    dockerfilePath: ./Dockerfile
+    dockerfilePath: ./Dockerfile.staging
     dockerContext: .
     autoDeployTrigger: checksPass
     domains:
