@@ -6,7 +6,7 @@ from .deps import current_user
 from .models import User,Role,Permission
 ROLE_PERMISSIONS={
 "super_admin":["*"],"admin":["*"],
-"chief_editor":["article.read_all","article.create","article.update_any","article.review","article.publish","article.schedule","article.revisions","media.read","media.upload","category.manage","user.read","user.manage"],
+"chief_editor":["article.read_all","article.create","article.update_any","article.review","article.publish","article.schedule","article.revisions","media.read","media.upload","category.manage","user.read"],
 "editor":["article.read_all","article.create","article.update_any","article.review","article.publish","article.schedule","article.revisions","media.read","media.upload"],
 "reporter":["article.create","article.read_own","article.update_own","article.submit","article.revisions","media.read","media.upload"],
 "journalist":["article.create","article.read_own","article.update_own","article.submit","article.revisions","media.read","media.upload"],

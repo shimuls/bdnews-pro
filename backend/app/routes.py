@@ -25,6 +25,7 @@ def media_out(a): return {"id":a.id,"filename":a.filename,"mime_type":a.mime_typ
 @router.post("/auth/bootstrap-admin",response_model=UserOut)
 def bootstrap_admin(p:BootstrapAdminIn,db:Session=Depends(get_db)):
     if p.bootstrap_secret!=settings.bootstrap_admin_secret or settings.bootstrap_admin_secret.startswith("CHANGE_THIS"): raise HTTPException(403,"Bootstrap secret is not configured or invalid")
+    if db.scalar(select(User).where(User.role=="super_admin")): raise HTTPException(409,"প্রাথমিক প্রশাসক ইতোমধ্যে তৈরি হয়েছে")
     if db.scalar(select(User).where(User.email==p.email)): raise HTTPException(409,"Email already exists")
     u=User(full_name=p.full_name,email=p.email,password_hash=hash_password(p.password),role="super_admin"); db.add(u); db.commit(); db.refresh(u); return u
 @router.post("/auth/login",response_model=TokenOut)
@@ -50,6 +51,8 @@ def list_users(db:Session=Depends(get_db),u:User=Depends(require_permission("use
 def create_user(payload:UserCreateIn,db:Session=Depends(get_db),u:User=Depends(require_permission("user.manage"))):
     from .permissions import ROLE_PERMISSIONS
     if payload.role not in ROLE_PERMISSIONS: raise HTTPException(422,"অজানা ব্যবহারকারী ভূমিকা")
+    assignable={"super_admin":set(ROLE_PERMISSIONS),"admin":set(ROLE_PERMISSIONS)-{"super_admin"},"chief_editor":{"editor","reporter","journalist","photojournalist"}}
+    if payload.role not in assignable.get(u.role,set()): raise HTTPException(403,"এই ভূমিকা বরাদ্দ করার অনুমতি নেই")
     if db.scalar(select(User).where(User.email==payload.email)): raise HTTPException(409,"এই ইমেইল আগে ব্যবহার করা হয়েছে")
     item=User(full_name=payload.full_name,email=payload.email,password_hash=hash_password(payload.password),role=payload.role)
     db.add(item); db.flush(); audit(db,u.id,"user.create","user",item.id,{"role":payload.role}); db.commit(); db.refresh(item); return item
@@ -125,12 +128,16 @@ def publish_article(aid:int,db:Session=Depends(get_db),u:User=Depends(require_pe
     revision(db,a,u,"প্রকাশিত"); audit(db,u.id,"article.publish","article",a.id); db.commit(); db.refresh(a); return a
 @router.get("/cms/articles/{aid}/revisions",response_model=list[RevisionOut])
 def revisions(aid:int,db:Session=Depends(get_db),u:User=Depends(require_permission("article.revisions"))):
-    if not db.get(Article,aid): raise HTTPException(404,"সংবাদ পাওয়া যায়নি")
+    article=db.get(Article,aid)
+    if not article: raise HTTPException(404,"সংবাদ পাওয়া যায়নি")
+    role=db.get(Role,u.role); granted={p.code for p in role.permissions} if role else set()
+    if "*" not in granted and "article.read_all" not in granted and article.author_id!=u.id: raise HTTPException(403,"এই সংবাদের সংস্করণ দেখার অনুমতি নেই")
     return list(db.scalars(select(ArticleRevision).where(ArticleRevision.article_id==aid).order_by(desc(ArticleRevision.version))))
 @router.post("/cms/articles/{aid}/revisions/{rid}/restore",response_model=ArticleOut)
 def restore_revision(aid:int,rid:int,db:Session=Depends(get_db),u:User=Depends(require_permission("article.update_any"))):
     a=db.get(Article,aid); r=db.get(ArticleRevision,rid)
     if not a or not r or r.article_id!=aid: raise HTTPException(404,"সংস্করণ পাওয়া যায়নি")
+    if a.status==ArticleStatus.published and u.role not in ("super_admin","admin","chief_editor"): raise HTTPException(403,"প্রকাশিত সংবাদের সংস্করণ পুনরুদ্ধারের অনুমতি নেই")
     revision(db,a,u,"পূর্ববর্তী সংস্করণ পুনরুদ্ধারের আগে")
     for k,v in r.snapshot.items():
         if k!="status": setattr(a,k,v)
