@@ -38,3 +38,5 @@
 .media-grid small{overflow-wrap:anywhere;color:#697586}
 .cms-actions{display:flex;flex-wrap:wrap;gap:7px}
 .cms-row button.secondary{background:#e9edf3;color:#24364c}
+
+.user-create{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px;margin:14px 0}.user-create input,.user-create select{padding:11px;border:1px solid #d7dce4;border-radius:7px;font:inherit}.media-grid button{font-size:12px;padding:8px}

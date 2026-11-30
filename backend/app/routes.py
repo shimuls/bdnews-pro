@@ -40,6 +40,9 @@ class UserCreateIn(BaseModel):
     email:EmailStr
     password:str=Field(min_length=12,max_length=128)
     role:str
+class UserUpdateIn(BaseModel):
+    role:str|None=None
+    is_active:bool|None=None
 @router.get("/cms/roles")
 def list_roles(db:Session=Depends(get_db),u:User=Depends(require_permission("user.read"))):
     from .models import Role
@@ -56,6 +59,21 @@ def create_user(payload:UserCreateIn,db:Session=Depends(get_db),u:User=Depends(r
     if db.scalar(select(User).where(User.email==payload.email)): raise HTTPException(409,"এই ইমেইল আগে ব্যবহার করা হয়েছে")
     item=User(full_name=payload.full_name,email=payload.email,password_hash=hash_password(payload.password),role=payload.role)
     db.add(item); db.flush(); audit(db,u.id,"user.create","user",item.id,{"role":payload.role}); db.commit(); db.refresh(item); return item
+@router.patch("/cms/users/{user_id}",response_model=UserOut)
+def update_user(user_id:int,payload:UserUpdateIn,db:Session=Depends(get_db),u:User=Depends(require_permission("user.manage"))):
+    target=db.get(User,user_id)
+    if not target: raise HTTPException(404,"ব্যবহারকারী পাওয়া যায়নি")
+    if target.id==u.id and payload.is_active is False: raise HTTPException(409,"নিজের অ্যাকাউন্ট নিষ্ক্রিয় করা যাবে না")
+    if payload.role is not None:
+        from .permissions import ROLE_PERMISSIONS
+        allowed={"super_admin":set(ROLE_PERMISSIONS),"admin":set(ROLE_PERMISSIONS)-{"super_admin"},"chief_editor":{"editor","reporter","journalist","photojournalist"}}
+        if payload.role not in allowed.get(u.role,set()): raise HTTPException(403,"এই ভূমিকা বরাদ্দ করার অনুমতি নেই")
+        if target.role=="super_admin" and u.role!="super_admin": raise HTTPException(403,"সুপার অ্যাডমিনের ভূমিকা পরিবর্তন করা যাবে না")
+        target.role=payload.role
+    if payload.is_active is not None:
+        if target.role=="super_admin" and payload.is_active is False and u.role!="super_admin": raise HTTPException(403,"সুপার অ্যাডমিন নিষ্ক্রিয় করার অনুমতি নেই")
+        target.is_active=payload.is_active
+    audit(db,u.id,"user.update","user",target.id,{"role":target.role,"is_active":target.is_active}); db.commit(); db.refresh(target); return target
 @router.get("/categories",response_model=list[CategoryOut])
 def categories(db:Session=Depends(get_db)): return list(db.scalars(select(Category).where(Category.is_active.is_(True)).order_by(Category.display_order,Category.name_bn)))
 @router.post("/categories",response_model=CategoryOut)

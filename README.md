@@ -54,4 +54,6 @@ Call POST /api/v1/auth/bootstrap-admin with bootstrap_secret, full_name, email a
 - The code has not been run through a full production deployment or automated integration test suite in this environment. Validate docker compose build and docker compose up in staging.
 
 ## Documentation
-See docs/README.md and docs/NEWSROOM_IMPLEMENTATION.md.
+- docs/README.md — documentation index
+- docs/NEWSROOM_IMPLEMENTATION.md — newsroom implementation notes
+- docs/DELIVERY_ROADMAP.md — phased product and production delivery plan

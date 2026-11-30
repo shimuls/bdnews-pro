@@ -10,7 +10,7 @@ This roadmap is the implementation baseline for the public Bangla news portal an
 - [x] Prevent non-editorial users from restoring published article revisions.
 - [x] Make the initial migration downgrade fail safe instead of dropping every table.
 - [x] Add initial backend security unit tests and GitHub Actions CI workflow.
-- [ ] Replace metadata-driven initial migration with explicit, reviewed Alembic operations.
+- [ ] Replace metadata-driven initial migration with explicit, reviewed Alembic operations. The initial downgrade is now deliberately non-destructive and refuses to drop application tables.
 - [ ] Add database-backed API tests for RBAC, bootstrap concurrency, revision ownership and workflow transitions.
 - [ ] Add login rate limiting, session revocation, refresh-token rotation, MFA and secure cookie-based sessions.
 - [ ] Add secret-strength validation and production startup checks.
