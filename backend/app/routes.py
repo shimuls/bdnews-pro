@@ -55,7 +55,7 @@ def list_users(db:Session=Depends(get_db),u:User=Depends(require_permission("use
 def create_user(payload:UserCreateIn,db:Session=Depends(get_db),u:User=Depends(require_permission("user.manage"))):
     from .permissions import ROLE_PERMISSIONS
     if payload.role not in ROLE_PERMISSIONS: raise HTTPException(422,"অজানা ব্যবহারকারী ভূমিকা")
-    assignable={"super_admin":set(ROLE_PERMISSIONS),"admin":set(ROLE_PERMISSIONS)-{"super_admin"},"chief_editor":{"editor","reporter","journalist","photojournalist"}}
+    assignable={"super_admin":set(ROLE_PERMISSIONS),"admin":{"chief_editor","editor","reporter","journalist","photojournalist"},"chief_editor":{"editor","reporter","journalist","photojournalist"}}
     if payload.role not in assignable.get(u.role,set()): raise HTTPException(403,"এই ভূমিকা বরাদ্দ করার অনুমতি নেই")
     if db.scalar(select(User).where(User.email==payload.email)): raise HTTPException(409,"এই ইমেইল আগে ব্যবহার করা হয়েছে")
     item=User(full_name=payload.full_name,email=payload.email,password_hash=hash_password(payload.password),role=payload.role)
@@ -65,9 +65,12 @@ def update_user(user_id:int,payload:UserUpdateIn,db:Session=Depends(get_db),u:Us
     target=db.get(User,user_id)
     if not target: raise HTTPException(404,"ব্যবহারকারী পাওয়া যায়নি")
     if target.id==u.id and payload.is_active is False: raise HTTPException(409,"নিজের অ্যাকাউন্ট নিষ্ক্রিয় করা যাবে না")
+    if target.role=="super_admin" and (payload.role is not None or payload.is_active is False):
+        active_superadmins=db.scalar(select(func.count(User.id)).where(User.role=="super_admin",User.is_active.is_(True))) or 0
+        if active_superadmins<=1: raise HTTPException(409,"শেষ সক্রিয় সুপার অ্যাডমিনের ভূমিকা বা অ্যাকাউন্ট পরিবর্তন করা যাবে না")
     if payload.role is not None:
         from .permissions import ROLE_PERMISSIONS
-        allowed={"super_admin":set(ROLE_PERMISSIONS),"admin":set(ROLE_PERMISSIONS)-{"super_admin"},"chief_editor":{"editor","reporter","journalist","photojournalist"}}
+        allowed={"super_admin":set(ROLE_PERMISSIONS),"admin":{"chief_editor","editor","reporter","journalist","photojournalist"},"chief_editor":{"editor","reporter","journalist","photojournalist"}}
         if payload.role not in allowed.get(u.role,set()): raise HTTPException(403,"এই ভূমিকা বরাদ্দ করার অনুমতি নেই")
         if target.role=="super_admin" and u.role!="super_admin": raise HTTPException(403,"সুপার অ্যাডমিনের ভূমিকা পরিবর্তন করা যাবে না")
         target.role=payload.role
@@ -110,8 +113,11 @@ def update_article(aid:int,p:ArticleUpdate,change_note:str|None=None,db:Session=
     role=db.get(Role,u.role); perms={x.code for x in role.permissions} if role else set()
     if not ("*" in perms or ("article.update_own" in perms and a.author_id==u.id) or "article.update_any" in perms): raise HTTPException(403,"এই সংবাদ সম্পাদনার অনুমতি নেই")
     if a.status==ArticleStatus.published and "article.update_any" not in perms and "*" not in perms: raise HTTPException(403,"প্রকাশিত সংবাদ সম্পাদনার অনুমতি নেই")
+    changes=p.model_dump(exclude_unset=True)
+    if changes.get("slug") and changes["slug"]!=a.slug and db.scalar(select(Article.id).where(Article.slug==changes["slug"],Article.id!=aid)):
+        raise HTTPException(409,"এই URL স্লাগটি অন্য সংবাদে ব্যবহৃত হয়েছে")
     revision(db,a,u,change_note or "সম্পাদনার আগের সংস্করণ")
-    for k,v in p.model_dump(exclude_unset=True).items():
+    for k,v in changes.items():
         if v is not None: setattr(a,k,v)
     a.updated_at=datetime.now(timezone.utc); audit(db,u.id,"article.update","article",a.id); db.commit(); db.refresh(a); return a
 @router.post("/cms/articles/{aid}/submit",response_model=ArticleOut)

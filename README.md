@@ -19,7 +19,7 @@ cd bdnews-pro
 cp .env.example .env
 ~~~
 
-Set strong unique values for POSTGRES_PASSWORD, JWT_SECRET and BOOTSTRAP_ADMIN_SECRET, then run:
+Set strong unique values for POSTGRES_PASSWORD, JWT_SECRET and BOOTSTRAP_ADMIN_SECRET. For a real domain, also set NEXT_PUBLIC_SITE_URL, NEXT_PUBLIC_API_URL and CORS_ORIGINS to your HTTPS domain (for example https://bdnews.pro and https://bdnews.pro/api/v1). The browser-facing NEXT_PUBLIC_API_URL must never point to localhost on a remote deployment. Then run:
 
 ~~~bash
 docker compose up --build
