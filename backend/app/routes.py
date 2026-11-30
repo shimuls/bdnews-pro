@@ -11,6 +11,7 @@ from .database import get_db
 from .config import settings
 from .models import User,Category,Article,ArticleStatus,AuditLog,ArticleRevision,MediaAsset,Role
 from .schemas import BootstrapAdminIn,LoginIn,TokenOut,UserOut,CategoryIn,CategoryOut,ArticleCreate,ArticleUpdate,ArticleOut,RevisionOut,MediaOut
+from pydantic import BaseModel,EmailStr,Field
 from .security import hash_password,verify_password,create_access_token
 from .deps import current_user
 from .permissions import require_permission
@@ -33,6 +34,25 @@ def login(p:LoginIn,db:Session=Depends(get_db)):
     return TokenOut(access_token=create_access_token(str(u.id)))
 @router.get("/auth/me",response_model=UserOut)
 def me(u:User=Depends(current_user)): return u
+class UserCreateIn(BaseModel):
+    full_name:str=Field(min_length=2,max_length=200)
+    email:EmailStr
+    password:str=Field(min_length=12,max_length=128)
+    role:str
+@router.get("/cms/roles")
+def list_roles(db:Session=Depends(get_db),u:User=Depends(require_permission("user.read"))):
+    from .models import Role
+    return [{"name":x.name,"label":x.label,"permissions":[p.code for p in x.permissions]} for x in db.scalars(select(Role).order_by(Role.name))]
+@router.get("/cms/users",response_model=list[UserOut])
+def list_users(db:Session=Depends(get_db),u:User=Depends(require_permission("user.read"))):
+    return list(db.scalars(select(User).order_by(User.full_name)))
+@router.post("/cms/users",response_model=UserOut)
+def create_user(payload:UserCreateIn,db:Session=Depends(get_db),u:User=Depends(require_permission("user.manage"))):
+    from .permissions import ROLE_PERMISSIONS
+    if payload.role not in ROLE_PERMISSIONS: raise HTTPException(422,"অজানা ব্যবহারকারী ভূমিকা")
+    if db.scalar(select(User).where(User.email==payload.email)): raise HTTPException(409,"এই ইমেইল আগে ব্যবহার করা হয়েছে")
+    item=User(full_name=payload.full_name,email=payload.email,password_hash=hash_password(payload.password),role=payload.role)
+    db.add(item); db.flush(); audit(db,u.id,"user.create","user",item.id,{"role":payload.role}); db.commit(); db.refresh(item); return item
 @router.get("/categories",response_model=list[CategoryOut])
 def categories(db:Session=Depends(get_db)): return list(db.scalars(select(Category).where(Category.is_active.is_(True)).order_by(Category.display_order,Category.name_bn)))
 @router.post("/categories",response_model=CategoryOut)
