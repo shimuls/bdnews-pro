@@ -20,10 +20,11 @@ def test_demo_seed_is_idempotent_and_uses_sample_markers():
         db.commit()
         first = seed(db, author)
         second = seed(db, author)
-        assert first == {"categories_added": 10, "articles_added": 12}
-        assert second == {"categories_added": 0, "articles_added": 0}
+        assert first == {"categories_added": 10, "articles_added": 12, "covers_updated": 0}
+        assert second == {"categories_added": 0, "articles_added": 0, "covers_updated": 0}
         articles = list(db.scalars(select(Article)))
         assert len(articles) == 12
         assert all(a.headline_bn.startswith("[ডেমো]") for a in articles)
         assert all("বাস্তব সংবাদ নয়" in a.body_json["blocks"][1]["text"] for a in articles)
+        assert all(str(a.body_json.get("cover_image","")).startswith("/images/demo/") for a in articles)
         assert len(list(db.scalars(select(Category)))) == 10

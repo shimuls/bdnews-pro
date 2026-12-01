@@ -1,0 +1,74 @@
+# Local development stack for the shared-hosting demo.
+# Password fallbacks are local-only. Override them in PHP/.env before any shared machine.
+
+services:
+  db:
+    image: mysql:8.0.40
+    restart: unless-stopped
+    environment:
+      MYSQL_DATABASE: ${DB_NAME:-bdnews}
+      MYSQL_USER: ${DB_USER:-bdnews}
+      MYSQL_PASSWORD: ${DB_PASSWORD:-bdnews_local_demo}
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-bdnews_root_local}
+    command: ["--character-set-server=utf8mb4", "--collation-server=utf8mb4_unicode_ci"]
+    volumes:
+      - db_data:/var/lib/mysql
+    ports:
+      - "127.0.0.1:3307:3306"
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -uroot -p$$MYSQL_ROOT_PASSWORD"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 20s
+
+  api:
+    build: .
+    restart: unless-stopped
+    command: ["bash", "-lc", "php bin/install.php && apache2-foreground"]
+    environment:
+      DB_HOST: db
+      DB_PORT: "3306"
+      DB_NAME: ${DB_NAME:-bdnews}
+      DB_USER: ${DB_USER:-bdnews}
+      DB_PASSWORD: ${DB_PASSWORD:-bdnews_local_demo}
+      JWT_SECRET: ${JWT_SECRET:-local-demo-jwt-secret-change-me}
+      BOOTSTRAP_ADMIN_SECRET: ${BOOTSTRAP_ADMIN_SECRET:-local-demo-bootstrap-secret}
+      CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:5173}
+      DEMO_SEED: ${DEMO_SEED:-true}
+      DEMO_HINT: ${DEMO_HINT:-true}
+      APP_ENV: ${APP_ENV:-demo}
+    volumes:
+      - .:/var/www/html
+      - ../public/images:/var/www/html/public/images:ro
+    ports:
+      - "127.0.0.1:8080:80"
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "php", "-r", "exit(@file_get_contents('http://127.0.0.1/health')===false?1:0);"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+      start_period: 15s
+
+  web:
+    image: node:22.14.0-alpine
+    working_dir: /app
+    command: ["sh", "-c", "npm install && npm run dev -- --host 0.0.0.0 --port 5173"]
+    environment:
+      VITE_PROXY_TARGET: http://api
+    volumes:
+      - ./frontend:/app
+      - ./public:/public
+      - web_node_modules:/app/node_modules
+    ports:
+      - "127.0.0.1:5173:5173"
+    depends_on:
+      api:
+        condition: service_healthy
+
+volumes:
+  db_data:
+  web_node_modules:

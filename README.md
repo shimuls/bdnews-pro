@@ -6,6 +6,8 @@ Custom Bangla-first news portal and newsroom CMS for Bangladesh.
 - Frontend: Next.js 14, React 18, TypeScript
 - Backend: Python 3.12, FastAPI, SQLAlchemy 2, Pydantic
 - Database: PostgreSQL 16 with Alembic migrations
+
+A separate PHP, MySQL and React build for Namecheap shared hosting lives in `PHP/`. Local development for that build uses Docker Compose. See `PHP/README.md`.
 - Background jobs: Celery worker + Celery Beat, Redis broker
 - Media: verified JPEG/PNG/WebP uploads on a persistent Docker volume
 - Authentication: JWT bearer tokens and Argon2 password hashing

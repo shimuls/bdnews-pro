@@ -1,6 +1,7 @@
 node_modules/
 .next/
 .env
+.env.staging
 .venv/
 __pycache__/
 *.py[cod]
@@ -9,3 +10,11 @@ __pycache__/
 dist/
 build/
 .DS_Store
+PHP/.env
+PHP/frontend/node_modules/
+PHP/config/config.local.php
+PHP/public/uploads/*
+!PHP/public/uploads/.htaccess
+!PHP/public/uploads/.gitkeep
+PHP/public/assets/
+PHP/public/index.html

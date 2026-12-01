@@ -151,6 +151,27 @@ def publish_article(aid:int,db:Session=Depends(get_db),u:User=Depends(require_pe
     if a.status!=ArticleStatus.approved: raise HTTPException(409,"প্রকাশের আগে সম্পাদকীয় অনুমোদন প্রয়োজন")
     a.status=ArticleStatus.published; a.published_at=datetime.now(timezone.utc); a.scheduled_at=None
     revision(db,a,u,"প্রকাশিত"); audit(db,u.id,"article.publish","article",a.id); db.commit(); db.refresh(a); return a
+@router.post("/cms/articles/{aid}/archive",response_model=ArticleOut)
+def archive_article(aid:int,db:Session=Depends(get_db),u:User=Depends(require_permission("article.archive"))):
+    a=db.get(Article,aid)
+    if not a: raise HTTPException(404,"সংবাদ পাওয়া যায়নি")
+    if a.status not in (ArticleStatus.published,ArticleStatus.scheduled,ArticleStatus.approved,ArticleStatus.rejected):
+        raise HTTPException(409,"এই অবস্থায় আর্কাইভ করা যাবে না")
+    a.status=ArticleStatus.archived; a.scheduled_at=None; a.updated_at=datetime.now(timezone.utc)
+    revision(db,a,u,"আর্কাইভ / অপ্রকাশিত"); audit(db,u.id,"article.archive","article",a.id); db.commit(); db.refresh(a); return a
+@router.delete("/cms/articles/{aid}")
+def delete_article(aid:int,db:Session=Depends(get_db),u:User=Depends(require_permission("article.delete"))):
+    a=db.get(Article,aid)
+    if not a: raise HTTPException(404,"সংবাদ পাওয়া যায়নি")
+    role=db.get(Role,u.role); perms={x.code for x in role.permissions} if role else set()
+    if a.author_id!=u.id and "*" not in perms and "article.update_any" not in perms:
+        raise HTTPException(403,"এই সংবাদ মুছে ফেলার অনুমতি নেই")
+    if a.status in (ArticleStatus.published,ArticleStatus.scheduled):
+        raise HTTPException(409,"প্রকাশিত বা শিডিউল করা সংবাদ মুছে ফেলা যাবে না; আগে আর্কাইভ করুন")
+    if a.status not in (ArticleStatus.draft,ArticleStatus.returned,ArticleStatus.rejected,ArticleStatus.archived):
+        raise HTTPException(409,"শুধু খসড়া, ফেরত, বাতিল বা আর্কাইভ সংবাদ মুছে ফেলা যাবে")
+    audit(db,u.id,"article.delete","article",aid,{"slug":a.slug,"headline_bn":a.headline_bn})
+    db.delete(a); db.commit(); return {"ok":True,"id":aid}
 @router.get("/cms/articles/{aid}/revisions",response_model=list[RevisionOut])
 def revisions(aid:int,db:Session=Depends(get_db),u:User=Depends(require_permission("article.revisions"))):
     article=db.get(Article,aid)

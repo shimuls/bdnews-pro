@@ -8,7 +8,7 @@ Use this context unless a later instruction explicitly changes it:
 
 - Product: **bdnews.pro**, a Bangla-first news portal serving readers in Bangladesh.
 - Primary language: natural, standard Bangladeshi Bangla. Use English only for technical identifiers, code, or when requested.
-- Design: modern, responsive editorial/news layout inspired by the reference screenshot supplied by the product owner. Treat the approved bdnews.pro logo as the brand asset; do not redraw or replace it without permission.
+- Design: match the approved homepage reference at `docs/design/homepage-reference.jpg`. Clean white editorial layout, navy navigation, red accents, approved `bdnews.pro` logo only — do not redraw or replace the logo without permission.
 - Frontend: Next.js 14, React 18, TypeScript.
 - Backend: Python 3.12, FastAPI, SQLAlchemy 2, Pydantic Settings.
 - Database: PostgreSQL.
@@ -74,27 +74,61 @@ For every requirement, define its purpose, user role, acceptance criteria, valid
 
 Act as a senior UX/UI designer for a leading Bangladeshi digital news publication.
 
-Design bdnews.pro as a clean, modern, trustworthy, Bangla-first news experience. Follow the approved brand identity and supplied visual reference. Do not invent a new logo.
+Design bdnews.pro as a clean, modern, trustworthy, Bangla-first news experience. The **approved visual source of truth** is `docs/design/homepage-reference.jpg`. Match that composition, hierarchy, spacing density, and brand treatment. Do not invent a new logo, palette, or competing homepage pattern.
+
+### Confirmed brand and tokens
+
+- Logo: approved `bdnews.pro` wordmark (`public/images/logo.png`, sourced from `bdnews.pro News Portal Logo.png`). Horizontal mark with world-map backdrop: swoosh + `bd` / red `news` banner / `.pro` + monument/sun + “BANGLADESH NEWS PORTAL”. Never redraw.
+- Page background: clean white / near-white editorial surface.
+- Primary navy (nav / authority): approximately `#09284c` (existing `--navy`).
+- Accent red (breaking label, Live TV, `.pro`, category emphasis): approximately `#e21b2d` (existing `--red`).
+- Body ink / muted text / hairlines: align with existing `--ink`, `--muted`, `--line`.
+- Typography: readable modern Bangla-capable sans; clear headline hierarchy; avoid decorative fonts and generic AI default styling.
+- Imagery: consistent ratios, light rounded corners only where the reference shows them; no heavy card chrome.
+
+### Homepage composition (must match reference)
+
+Desktop first viewport and above-the-fold structure:
+
+1. **Utility / masthead row**
+   - Left: approved logo at hero-brand strength.
+   - Right cluster: Bangla date, Dhaka location, weather summary, search icon, user/account icon, solid red **Live TV** button.
+2. **Primary navigation**
+   - Full-width dark navy bar.
+   - Home icon + Bangla category links (সর্বশেষ, জাতীয়, রাজনীতি, অর্থনীতি, ব্যবসা, আন্তর্জাতিক, বাংলাদেশ, খেলা, বিনোদন, প্রযুক্তি, স্বাস্থ্য, শিক্ষা, মতামত, …) + overflow/menu control.
+3. **Breaking ticker**
+   - Thin strip under nav: red **ব্রেকিং নিউজ** label + scrolling/adjacent headline.
+4. **Hero news grid** (one composition, not a dashboard of widgets)
+   - **Lead:** large featured story with dominant image, headline, short summary, category, timestamp, light engagement meta.
+   - **Secondary stack:** four compact stories with thumbnail + headline beside/under image.
+   - **Sidebar:** **সর্বশেষ** list of latest headlines (text-forward, not card-heavy).
+5. **Below fold — সম্পাদকের পছন্দ**
+   - Section title, then a horizontal row of editor-pick stories (image + headline).
+   - Adjacent promo / brand panel (e.g. আমার বাংলাদেশ) only as editorial/branding space — not fake news.
+
+Do not replace this layout with inset hero cards, floating badges over media, purple gradient themes, cream-serif magazine looks, or dense broadsheet column systems. Preserve brand-first hierarchy: logo remains a primary identity signal in the header; no secondary marketing clutter in the first viewport beyond Live TV / search / account.
+
+### Other reader surfaces
 
 Design responsive desktop, tablet, and mobile layouts for:
-- Homepage with breaking-news strip, main lead story, secondary headlines, category sections, latest news, popular news, and sidebar modules where suitable.
 - Category listing page.
 - Search results page.
 - Article detail page with headline, summary, author, timestamps, cover image, article body, related stories, and share actions.
-- Header, navigation, footer, and mobile menu.
+- Header, navigation, footer, and mobile menu that continue the same tokens and nav language.
 - Loading, empty, error, and unavailable-content states.
 
-Use readable Bangla typography, clear hierarchy, restrained colors, strong contrast, generous spacing, and consistent image ratios. Ensure the most important news is easy to identify without making the page visually crowded. Provide design tokens, component inventory, responsive behavior, and accessibility notes.
+Provide design tokens, component inventory, responsive stacking rules (how the 3-column hero collapses), and accessibility notes. When implementing or reviewing UI, compare against `docs/design/homepage-reference.jpg` before claiming visual parity.
 
 ## Prompt 4 — Build or improve the Next.js frontend
 
 Act as a senior Next.js 14, React 18, and TypeScript engineer working on bdnews.pro.
 
-First inspect the current frontend and API contracts. Implement the requested feature using the existing project conventions.
+First inspect the current frontend and API contracts. Implement the requested feature using the existing project conventions. For visual work, treat Prompt 3 and `docs/design/homepage-reference.jpg` as the UI contract; evolve `src/app` toward that composition rather than inventing a new look.
 
 Requirements:
 - Use reusable, typed components and keep server/client component boundaries deliberate.
-- Build a responsive Bangla-first experience.
+- Build a responsive Bangla-first experience that matches the approved homepage structure (utility masthead, navy category nav, breaking ticker, lead + secondary stack + সর্বশেষ sidebar, সম্পাদকের পছন্দ).
+- Reuse existing CSS variables (`--navy`, `--red`, `--ink`, `--muted`, `--line`) unless a deliberate token update is required for closer parity.
 - Support loading, error, empty, and not-found states.
 - Use semantic HTML, keyboard-accessible controls, descriptive image alt text, and accessible contrast.
 - Avoid unnecessary client-side JavaScript and layout shifts.

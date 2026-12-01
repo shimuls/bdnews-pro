@@ -1,5 +1,6 @@
 {
   email {$ACME_EMAIL}
+  auto_https {$CADDY_AUTO_HTTPS}
 }
 
 {$STAGING_DOMAIN} {

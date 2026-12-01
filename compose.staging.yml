@@ -7,16 +7,22 @@ services:
       NEXT_PUBLIC_SITE_URL: ${NEXT_PUBLIC_SITE_URL:?Set NEXT_PUBLIC_SITE_URL in .env.staging}
       NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:?Set NEXT_PUBLIC_API_URL in .env.staging}
       API_INTERNAL_URL: http://api:8000/api/v1
+    # Staging/local traffic goes through Caddy; avoid host 3000 conflicts.
+    ports: !reset []
+  api:
+    ports: !reset []
   caddy:
     image: caddy:2-alpine
     restart: unless-stopped
     environment:
-      ACME_EMAIL: ${ACME_EMAIL:?Set ACME_EMAIL in .env.staging}
+      ACME_EMAIL: ${ACME_EMAIL:-local@localhost}
       STAGING_DOMAIN: ${STAGING_DOMAIN:?Set STAGING_DOMAIN in .env.staging}
+      # Local: off | VPS staging: on (default)
+      CADDY_AUTO_HTTPS: ${CADDY_AUTO_HTTPS:-off}
     ports:
-      - "80:80"
-      - "443:443"
-      - "443:443/udp"
+      - "${CADDY_HTTP_PORT:-8080}:80"
+      - "${CADDY_HTTPS_PORT:-8443}:443"
+      - "${CADDY_HTTPS_PORT:-8443}:443/udp"
     volumes:
       - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
       - caddy_data:/data

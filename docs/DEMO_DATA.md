@@ -2,8 +2,9 @@
 
 The demo seeder creates 10 Bangla categories and 12 clearly labelled sample articles.
 All sample article headlines start with `[ডেমো]`; article bodies explicitly say
-they are not real news. The script is additive and idempotent: it skips existing
-category/article slugs and never updates or deletes existing records.
+they are not real news. Cover images use local Unsplash demo photos under
+`public/images/demo/`. The script is additive for categories/articles; for
+existing `demo-*` articles it may refresh `body_json.cover_image` only.
 
 ## Run locally
 
